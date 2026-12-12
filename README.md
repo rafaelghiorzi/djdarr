@@ -109,7 +109,7 @@ AUDIO_FORMAT=mp3
 
 # ── Limites de fila ───────────────────────────────────────────────────
 MAX_QUEUE_SIZE=50        # máximo de pedidos pendentes simultâneos
-MAX_PENDING_PER_IP=3     # máximo de pedidos pendentes por IP
+MAX_PENDING_PER_IP=10    # máximo de pedidos pendentes por IP
 
 # ── Daemon de download ───────────────────────────────────────────────
 # Quantos workers baixam em paralelo quando o daemon está ligado (2 ou 3).

@@ -25,7 +25,7 @@ logging.basicConfig(
 logger = logging.getLogger("djdarr.internal")
 
 MAX_QUEUE_SIZE = int(os.environ.get("MAX_QUEUE_SIZE", "50"))
-MAX_PENDING_PER_IP = int(os.environ.get("MAX_PENDING_PER_IP", "3"))
+MAX_PENDING_PER_IP = int(os.environ.get("MAX_PENDING_PER_IP", "10"))
 
 app = FastAPI(title="Djdarr Internal", docs_url=None, redoc_url=None)
 

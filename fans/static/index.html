@@ -3,39 +3,40 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0a0612" />
-  <title>Peça uma Música 🎃</title>
+  <meta name="theme-color" content="#fdfcf8" />
+  <title>Peça uma Música 🥂</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Creepster&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
     :root {
-      --bg-0: #06040c;
-      --bg-1: #0e0a1c;
-      --purple: #7c3aed;
-      --purple-bright: #a78bfa;
-      --orange: #ff7a1a;
-      --orange-bright: #ffb04d;
-      --slime: #7bff8a;
-      --blood: #ff4d6d;
-      --ink: #f3ecff;
-      --muted: #9b8fc4;
-      --card: rgba(20, 13, 38, 0.72);
-      --border: rgba(167, 139, 250, 0.28);
+      --bg-0: #fdfcf8;
+      --bg-1: #f6f1e4;
+      --gold: #c9a227;
+      --gold-deep: #9c7a12;
+      --gold-light: #ecd58a;
+      --champagne: #f7ecd0;
+      --silver: #c7c9d1;
+      --ink: #1d1a14;
+      --muted: #7a7262;
+      --card: rgba(255, 255, 255, 0.82);
+      --border: rgba(201, 162, 39, 0.32);
+      --ok: #2f8a57;
+      --err: #c0392b;
     }
 
     html, body { height: 100%; }
 
     body {
       background:
-        radial-gradient(ellipse 90% 60% at 15% -5%, rgba(124, 58, 237, 0.35), transparent 60%),
-        radial-gradient(ellipse 80% 55% at 90% 8%, rgba(255, 122, 26, 0.22), transparent 55%),
-        radial-gradient(ellipse 70% 60% at 50% 115%, rgba(255, 77, 109, 0.16), transparent 60%),
-        linear-gradient(180deg, var(--bg-0), var(--bg-1) 45%, var(--bg-0));
+        radial-gradient(ellipse 80% 55% at 50% -10%, rgba(236, 213, 138, 0.45), transparent 65%),
+        radial-gradient(ellipse 60% 45% at 0% 100%, rgba(247, 236, 208, 0.9), transparent 60%),
+        radial-gradient(ellipse 60% 45% at 100% 100%, rgba(230, 232, 240, 0.9), transparent 60%),
+        linear-gradient(180deg, var(--bg-0), var(--bg-1));
       color: var(--ink);
-      font-family: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       min-height: 100dvh;
       display: flex;
       align-items: center;
@@ -45,58 +46,43 @@
       overflow-x: hidden;
     }
 
-    /* ── textura tech: scanlines sutis ─────────────────────────────── */
-    body::before {
-      content: "";
-      position: fixed; inset: 0;
-      background: repeating-linear-gradient(
-        180deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 1px,
-        transparent 1px, transparent 3px
-      );
-      pointer-events: none;
-      z-index: 1;
-      mix-blend-mode: overlay;
-    }
-
-    /* ── névoa animada no rodapé ────────────────────────────────────── */
-    .fog {
-      position: fixed; left: -20%; right: -20%; bottom: -10%;
-      height: 45vh;
-      background: linear-gradient(0deg, rgba(124,58,237,0.22), transparent);
-      filter: blur(30px);
-      animation: fogDrift 16s ease-in-out infinite alternate;
-      pointer-events: none;
-      z-index: 0;
-    }
-    @keyframes fogDrift {
-      from { transform: translateX(-4%) scaleX(1); }
-      to   { transform: translateX(4%) scaleX(1.08); }
-    }
-
-    /* ── teias nos cantos ───────────────────────────────────────────── */
-    .web {
-      position: fixed; width: 130px; height: 130px;
-      opacity: 0.35; pointer-events: none; z-index: 1;
-      filter: drop-shadow(0 0 6px rgba(167,139,250,0.25));
-    }
-    .web.tl { top: -18px; left: -18px; }
-    .web.tr { top: -18px; right: -18px; transform: scaleX(-1); }
-
-    /* ── morcegos flutuando ─────────────────────────────────────────── */
-    .bats { position: fixed; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
-    .bat {
-      position: absolute; font-size: 1.4rem; top: 100%; left: var(--x, 10%);
-      filter: drop-shadow(0 0 4px rgba(0,0,0,0.6));
-      animation: fly var(--dur, 13s) linear infinite;
+    /* ── fogos de artifício (anéis dourados pulsando ao fundo) ──────── */
+    .fireworks { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .burst {
+      position: absolute; left: var(--x); top: var(--y);
+      width: var(--s, 180px); height: var(--s, 180px);
+      margin: calc(var(--s, 180px) / -2) 0 0 calc(var(--s, 180px) / -2);
+      border-radius: 50%;
+      background:
+        repeating-conic-gradient(from 0deg, var(--c, rgba(201,162,39,0.55)) 0deg 2deg, transparent 2deg 15deg);
+      -webkit-mask: radial-gradient(circle, transparent 28%, #000 30%, #000 48%, transparent 50%);
+              mask: radial-gradient(circle, transparent 28%, #000 30%, #000 48%, transparent 50%);
+      opacity: 0;
+      animation: burst var(--dur, 5s) ease-out infinite;
       animation-delay: var(--delay, 0s);
-      opacity: 0.85;
     }
-    @keyframes fly {
-      0%   { transform: translate(0, 10vh) rotate(0deg) scale(0.9); opacity: 0; }
-      8%   { opacity: 0.9; }
-      50%  { transform: translate(6vw, -55vh) rotate(-8deg) scale(1.1); }
-      92%  { opacity: 0.9; }
-      100% { transform: translate(-4vw, -115vh) rotate(6deg) scale(0.85); opacity: 0; }
+    @keyframes burst {
+      0%   { transform: scale(0.2) rotate(0deg); opacity: 0; }
+      10%  { opacity: 0.9; }
+      45%  { transform: scale(1.15) rotate(12deg); opacity: 0; }
+      100% { transform: scale(1.15) rotate(12deg); opacity: 0; }
+    }
+
+    /* ── confete caindo ─────────────────────────────────────────────── */
+    .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
+    .confetti i {
+      position: absolute; top: -20px; left: var(--x);
+      width: var(--w, 8px); height: var(--h, 14px);
+      background: var(--c);
+      border-radius: 2px;
+      opacity: .9;
+      animation: fall var(--dur, 9s) linear infinite;
+      animation-delay: var(--delay, 0s);
+    }
+    @keyframes fall {
+      0%   { transform: translate3d(0, -5vh, 0) rotate(0deg) rotateY(0deg); }
+      50%  { transform: translate3d(var(--drift, 30px), 50vh, 0) rotate(240deg) rotateY(180deg); }
+      100% { transform: translate3d(calc(var(--drift, 30px) * -1), 110vh, 0) rotate(520deg) rotateY(360deg); }
     }
 
     /* ── cartão principal ───────────────────────────────────────────── */
@@ -104,47 +90,69 @@
       position: relative;
       z-index: 2;
       background: var(--card);
-      backdrop-filter: blur(18px) saturate(140%);
-      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      backdrop-filter: blur(14px) saturate(130%);
+      -webkit-backdrop-filter: blur(14px) saturate(130%);
       border: 1px solid var(--border);
       border-radius: 1.4rem;
-      padding: 2.1rem 1.6rem 1.8rem;
+      padding: 2.2rem 1.6rem 1.8rem;
       width: 100%;
       max-width: 440px;
       box-shadow:
-        0 0 0 1px rgba(255,122,26,0.06),
-        0 20px 60px rgba(0,0,0,0.65),
-        0 0 60px rgba(124,58,237,0.18);
+        0 1px 0 rgba(255,255,255,0.9) inset,
+        0 24px 60px rgba(120, 95, 20, 0.14),
+        0 4px 14px rgba(120, 95, 20, 0.08);
+    }
+    .card::before {
+      content: "";
+      position: absolute; inset: 6px;
+      border: 1px solid rgba(201, 162, 39, 0.18);
+      border-radius: 1.05rem;
+      pointer-events: none;
     }
 
-    .pumpkin {
-      font-size: 3.4rem;
+    .eyebrow {
+      text-align: center;
+      font-size: .72rem;
+      font-weight: 600;
+      letter-spacing: .32em;
+      text-transform: uppercase;
+      color: var(--gold-deep);
+      margin-bottom: .9rem;
+    }
+
+    .toast {
+      font-size: 3.1rem;
       text-align: center;
       line-height: 1;
-      margin-bottom: .6rem;
-      animation: flicker 4.5s ease-in-out infinite;
-      filter: drop-shadow(0 0 18px rgba(255,122,26,0.55));
+      margin-bottom: .7rem;
+      animation: clink 3.2s ease-in-out infinite;
+      filter: drop-shadow(0 6px 14px rgba(201,162,39,0.35));
     }
-    @keyframes flicker {
-      0%, 100% { filter: drop-shadow(0 0 18px rgba(255,122,26,0.55)); transform: scale(1); }
-      45%      { filter: drop-shadow(0 0 9px rgba(255,122,26,0.3));  transform: scale(0.985); }
-      50%      { filter: drop-shadow(0 0 24px rgba(255,176,77,0.7)); transform: scale(1.02); }
-      55%      { filter: drop-shadow(0 0 18px rgba(255,122,26,0.55)); transform: scale(1); }
+    @keyframes clink {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      8%       { transform: rotate(-8deg) scale(1.06); }
+      16%      { transform: rotate(6deg) scale(1.03); }
+      24%      { transform: rotate(0deg) scale(1); }
     }
 
     h1 {
-      font-family: "Creepster", "Space Grotesk", cursive;
-      font-weight: 400;
-      font-size: 2.1rem;
-      letter-spacing: .03em;
+      font-family: "Playfair Display", Georgia, serif;
+      font-weight: 700;
+      font-style: italic;
+      font-size: 2.3rem;
       text-align: center;
-      margin-bottom: .5rem;
-      line-height: 1.15;
-      background: linear-gradient(135deg, var(--orange-bright), var(--purple-bright) 65%);
+      margin-bottom: .55rem;
+      line-height: 1.1;
+      background: linear-gradient(100deg, var(--gold-deep) 0%, var(--gold) 30%, #f3dc8e 50%, var(--gold) 70%, var(--gold-deep) 100%);
+      background-size: 220% 100%;
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
-      text-shadow: 0 0 40px rgba(255,122,26,0.25);
+      animation: shimmer 6s linear infinite;
+    }
+    @keyframes shimmer {
+      from { background-position: 110% 0; }
+      to   { background-position: -110% 0; }
     }
 
     .subtitle {
@@ -157,18 +165,18 @@
 
     label.field-label {
       display: block;
-      font-size: .78rem;
+      font-size: .74rem;
       font-weight: 600;
-      letter-spacing: .04em;
+      letter-spacing: .08em;
       text-transform: uppercase;
-      color: var(--purple-bright);
+      color: var(--gold-deep);
       margin-bottom: .5rem;
     }
 
     input[type="text"] {
       width: 100%;
-      background: rgba(6, 4, 12, 0.65);
-      border: 1.5px solid var(--border);
+      background: #fff;
+      border: 1.5px solid rgba(201, 162, 39, 0.35);
       border-radius: .85rem;
       color: var(--ink);
       font-family: inherit;
@@ -179,10 +187,10 @@
       margin-bottom: 1.1rem;
     }
     input[type="text"]:focus {
-      border-color: var(--orange);
-      box-shadow: 0 0 0 4px rgba(255,122,26,0.14), 0 0 24px rgba(255,122,26,0.15);
+      border-color: var(--gold);
+      box-shadow: 0 0 0 4px rgba(201,162,39,0.16);
     }
-    input[type="text"]::placeholder { color: #5f5580; }
+    input[type="text"]::placeholder { color: #b5ad9a; }
 
     .ts-wrap {
       display: flex;
@@ -193,7 +201,7 @@
 
     button[type="submit"] {
       width: 100%;
-      background: linear-gradient(135deg, var(--purple), var(--orange) 130%);
+      background: linear-gradient(135deg, #d9b440, var(--gold) 45%, var(--gold-deep));
       border: none;
       border-radius: .85rem;
       color: #fff;
@@ -203,13 +211,14 @@
       font-weight: 700;
       letter-spacing: .01em;
       padding: 1rem;
+      text-shadow: 0 1px 1px rgba(90, 65, 0, 0.35);
       transition: transform .12s ease, filter .18s, opacity .18s, box-shadow .18s;
-      box-shadow: 0 10px 30px rgba(124,58,237,0.35);
+      box-shadow: 0 10px 26px rgba(156, 122, 18, 0.32), 0 1px 0 rgba(255,255,255,0.4) inset;
       display: flex; align-items: center; justify-content: center; gap: .5rem;
     }
-    button[type="submit"]:hover:not(:disabled) { filter: brightness(1.1); box-shadow: 0 12px 34px rgba(255,122,26,0.4); }
+    button[type="submit"]:hover:not(:disabled) { filter: brightness(1.06); box-shadow: 0 12px 30px rgba(156,122,18,0.4), 0 1px 0 rgba(255,255,255,0.4) inset; }
     button[type="submit"]:active:not(:disabled) { transform: scale(0.98); }
-    button[type="submit"]:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+    button[type="submit"]:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
 
     .msg {
       border-radius: .7rem;
@@ -222,18 +231,16 @@
       border: 1px solid transparent;
     }
     .msg.success {
-      background: rgba(123, 255, 138, 0.1);
-      color: var(--slime);
-      border-color: rgba(123, 255, 138, 0.35);
+      background: rgba(47, 138, 87, 0.08);
+      color: var(--ok);
+      border-color: rgba(47, 138, 87, 0.3);
       display: block;
-      text-shadow: 0 0 12px rgba(123,255,138,0.35);
     }
     .msg.error {
-      background: rgba(255, 77, 109, 0.1);
-      color: var(--blood);
-      border-color: rgba(255, 77, 109, 0.35);
+      background: rgba(192, 57, 43, 0.07);
+      color: var(--err);
+      border-color: rgba(192, 57, 43, 0.28);
       display: block;
-      text-shadow: 0 0 12px rgba(255,77,109,0.3);
     }
 
     .hint {
@@ -242,42 +249,39 @@
       justify-content: center;
       gap: .4rem;
       margin-top: 1.5rem;
-      font-size: .74rem;
-      color: #524a72;
+      font-size: .76rem;
+      color: #a89f8a;
       text-align: center;
+      letter-spacing: .02em;
     }
 
     @media (max-width: 380px) {
-      h1 { font-size: 1.8rem; }
-      .card { padding: 1.7rem 1.2rem 1.5rem; }
+      h1 { font-size: 2rem; }
+      .card { padding: 1.8rem 1.2rem 1.5rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .confetti, .fireworks { display: none; }
+      .toast, h1 { animation: none; }
     }
   </style>
 </head>
 <body>
-  <svg class="web tl" viewBox="0 0 100 100" fill="none" stroke="rgba(200,190,255,0.9)" stroke-width="0.7">
-    <path d="M0 0 L100 100 M0 0 L60 0 M0 0 L0 60 M0 0 L100 30 M0 0 L30 100"/>
-    <path d="M0 20 Q20 22 20 0 M0 45 Q35 45 45 0 M0 70 Q50 68 70 0 M0 95 Q60 90 95 0" fill="none"/>
-  </svg>
-  <svg class="web tr" viewBox="0 0 100 100" fill="none" stroke="rgba(200,190,255,0.9)" stroke-width="0.7">
-    <path d="M0 0 L100 100 M0 0 L60 0 M0 0 L0 60 M0 0 L100 30 M0 0 L30 100"/>
-    <path d="M0 20 Q20 22 20 0 M0 45 Q35 45 45 0 M0 70 Q50 68 70 0 M0 95 Q60 90 95 0" fill="none"/>
-  </svg>
-
-  <div class="fog"></div>
-  <div class="bats" aria-hidden="true">
-    <span class="bat" style="--x:8%;  --dur:11s; --delay:0s;">🦇</span>
-    <span class="bat" style="--x:70%; --dur:14s; --delay:2.5s;">🦇</span>
-    <span class="bat" style="--x:35%; --dur:12.5s; --delay:5s;">🦇</span>
-    <span class="bat" style="--x:85%; --dur:16s; --delay:1.2s;">🦇</span>
-    <span class="bat" style="--x:20%; --dur:13.5s; --delay:7s;">🦇</span>
+  <div class="fireworks" aria-hidden="true">
+    <span class="burst" style="--x:12%; --y:18%; --s:200px; --dur:5.5s; --delay:0s;"></span>
+    <span class="burst" style="--x:86%; --y:14%; --s:240px; --dur:6.5s; --delay:1.8s; --c:rgba(170,174,188,0.6);"></span>
+    <span class="burst" style="--x:78%; --y:78%; --s:180px; --dur:6s; --delay:3.2s;"></span>
+    <span class="burst" style="--x:18%; --y:82%; --s:160px; --dur:7s; --delay:4.4s; --c:rgba(236,213,138,0.75);"></span>
   </div>
+  <div class="confetti" id="confetti" aria-hidden="true"></div>
 
   <div class="card">
-    <div class="pumpkin">🎃</div>
+    <div class="eyebrow">✦ Réveillon 2027 ✦</div>
+    <div class="toast">🥂</div>
     <h1>Peça uma Música</h1>
     <p class="subtitle">
       Cole um link do YouTube ou SoundCloud,<br>
-      ou invoque o nome da música e do artista.
+      ou escreva o nome da música e do artista.
     </p>
 
     <form id="form" autocomplete="off" novalidate>
@@ -285,7 +289,7 @@
       <input
         id="query"
         type="text"
-        placeholder="ex: Thriller - Michael Jackson"
+        placeholder="ex: Happy New Year - ABBA"
         maxlength="300"
         autocomplete="off"
         spellcheck="false"
@@ -294,12 +298,12 @@
       <div class="ts-wrap">
         <div id="ts-widget"></div>
       </div>
-      <button id="btn" type="submit">🎃 Enviar pedido</button>
+      <button id="btn" type="submit">✨ Enviar pedido</button>
     </form>
 
     <div id="msg" class="msg"></div>
 
-    <p class="hint">🕸️ que comece a festa 🕷️</p>
+    <p class="hint">🎆 feliz ano novo — que comece a festa 🍾</p>
   </div>
 
   <script
@@ -307,12 +311,33 @@
     async defer
   ></script>
   <script>
+    (function makeConfetti() {
+      var box = document.getElementById('confetti');
+      var colors = ['#c9a227', '#ecd58a', '#e3c565', '#c7c9d1', '#e6e8ee', '#f7ecd0', '#b8912a'];
+      var n = window.innerWidth < 500 ? 26 : 44;
+      for (var i = 0; i < n; i++) {
+        var el = document.createElement('i');
+        var w = 5 + Math.random() * 6;
+        var round = Math.random() < 0.3;
+        el.style.cssText =
+          '--x:' + (Math.random() * 100) + '%;' +
+          '--w:' + w + 'px;' +
+          '--h:' + (round ? w : w * (1.4 + Math.random())) + 'px;' +
+          '--c:' + colors[i % colors.length] + ';' +
+          '--dur:' + (7 + Math.random() * 7) + 's;' +
+          '--delay:' + (-Math.random() * 14) + 's;' +
+          '--drift:' + (Math.random() * 60 - 30) + 'px;' +
+          (round ? 'border-radius:50%;' : '');
+        box.appendChild(el);
+      }
+    })();
+
     var _tsToken = null;
 
     function _tsOnLoad() {
       turnstile.render('#ts-widget', {
         sitekey: '__TURNSTILE_SITE_KEY__',
-        theme: 'dark',
+        theme: 'light',
         callback: function(t) { _tsToken = t; },
         'expired-callback': function() { _tsToken = null; },
         'error-callback': function() { _tsToken = null; },
@@ -329,7 +354,7 @@
       if (!query) return;
 
       btn.disabled = true;
-      btn.textContent = '🕯️ Enviando…';
+      btn.textContent = '🍾 Enviando…';
       msg.className = 'msg';
 
       try {
@@ -343,16 +368,16 @@
         try { data = await resp.json(); } catch(_) {}
 
         if (resp.ok) {
-          showMsg('👻 Pedido enviado! Se o DJ tocar, você vai ouvir.', 'success');
+          showMsg('🥂 Pedido enviado! Se o DJ tocar, você vai ouvir.', 'success');
           form.reset();
         } else {
-          showMsg(data.detail || '💀 Erro ao enviar. Tente novamente.', 'error');
+          showMsg(data.detail || 'Erro ao enviar. Tente novamente.', 'error');
         }
       } catch(err) {
-        showMsg('⚡ Erro de conexão. Tente novamente.', 'error');
+        showMsg('Erro de conexão. Tente novamente.', 'error');
       } finally {
         btn.disabled = false;
-        btn.textContent = '🎃 Enviar pedido';
+        btn.textContent = '✨ Enviar pedido';
         _tsToken = null;
         if (typeof turnstile !== 'undefined') turnstile.reset('#ts-widget');
       }

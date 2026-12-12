@@ -4,6 +4,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse
+from pydantic import BaseModel, Field
 
 from db import get_db, init_db
 from worker import (
@@ -97,6 +98,40 @@ def list_approved() -> list:
              ORDER BY approved_at ASC"""
         ).fetchall()
     return [dict(r) for r in rows]
+
+
+class DjAddBody(BaseModel):
+    query: str = Field(..., max_length=300)
+
+
+@app.post("/api/add", status_code=201)
+def dj_add(body: DjAddBody) -> dict:
+    """Pedido feito pelo próprio DJ no painel (protegido pelo Cloudflare
+    Access). Não passa pelos limites dos fãs (rate limit, MAX_PENDING_PER_IP,
+    MAX_QUEUE_SIZE) nem pelo Turnstile, e já entra aprovado na fila."""
+    query = body.query.strip()
+    if not query:
+        raise HTTPException(400, "Digite o nome da música ou cole um link.")
+
+    with get_db() as conn:
+        dup = conn.execute(
+            """SELECT id FROM requests
+                WHERE query=?
+                  AND status IN ('pending','approved','downloading','ready')
+               LIMIT 1""",
+            (query,),
+        ).fetchone()
+        if dup:
+            raise HTTPException(409, "Essa música já está na fila.")
+        cur = conn.execute(
+            """INSERT INTO requests (query, submitter_ip, status, approved_at)
+               VALUES (?, 'dj', 'approved', strftime('%Y-%m-%dT%H:%M:%SZ','now'))""",
+            (query,),
+        )
+        request_id = cur.lastrowid
+
+    enqueue(request_id)
+    return {"ok": True, "id": request_id}
 
 
 @app.post("/api/approve/{request_id}")

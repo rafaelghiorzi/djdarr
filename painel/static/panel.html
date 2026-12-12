@@ -217,6 +217,23 @@
       border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -1px;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
+    /* ── Adicionar pedido do DJ (sem limites) ───────────────────────── */
+    .dj-add {
+      display: flex; gap: .6rem; align-items: center; flex-wrap: wrap;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: .9rem 1rem; margin-bottom: 1.75rem;
+    }
+    .dj-add .lbl { font-size: .82rem; font-weight: 700; white-space: nowrap; }
+    .dj-add input {
+      flex: 1; min-width: 220px;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      color: var(--text); font-family: inherit; font-size: .9rem; padding: .6rem .75rem; outline: none;
+    }
+    .dj-add input:focus { border-color: var(--accent); }
+    .dj-add button { flex: 0 0 auto; padding: .6rem 1rem; }
+    .dj-add .feedback { flex-basis: 100%; font-size: .78rem; color: var(--muted); min-height: 1em; }
+    .dj-add .feedback.ok { color: var(--green); }
+    .dj-add .feedback.bad { color: var(--red); }
   </style>
 </head>
 <body>
@@ -252,6 +269,14 @@
         <div class="stat"><div class="n" id="stat-queue">–</div><div class="l">Na fila</div></div>
       </div>
     </section>
+
+    <form class="dj-add" id="dj-add" autocomplete="off">
+      <span class="lbl">➕ Adicionar à playlist</span>
+      <input id="dj-query" type="text" maxlength="300" spellcheck="false"
+             placeholder="Nome da música - artista, ou link do YouTube/SoundCloud" />
+      <button class="act btn-approve" type="submit" id="dj-btn">Adicionar</button>
+      <div class="feedback" id="dj-feedback">Seus pedidos entram direto na fila, sem limite e sem precisar aprovar.</div>
+    </form>
 
     <div class="grid">
       <section class="col">
@@ -401,6 +426,36 @@
       } finally {
         daemonBusy = false;
         await refresh();
+      }
+    });
+
+    document.getElementById('dj-add').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      var input = document.getElementById('dj-query');
+      var btn = document.getElementById('dj-btn');
+      var fb = document.getElementById('dj-feedback');
+      var q = input.value.trim();
+      if (!q) return;
+      btn.disabled = true;
+      try {
+        var r = await fetch('/api/add', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: q }),
+        });
+        var data = {};
+        try { data = await r.json(); } catch (_) {}
+        if (!r.ok) throw new Error(data.detail || 'erro');
+        fb.textContent = 'Adicionado: ' + q;
+        fb.className = 'feedback ok';
+        input.value = '';
+        await refresh();
+      } catch (err) {
+        fb.textContent = 'Falhou: ' + err.message;
+        fb.className = 'feedback bad';
+      } finally {
+        btn.disabled = false;
+        input.focus();
       }
     });
 

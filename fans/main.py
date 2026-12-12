@@ -84,7 +84,7 @@ async def _verify_turnstile(token: str, ip: str) -> bool:
 
 
 @app.post("/submit")
-@limiter.limit("5/minute")
+@limiter.limit("10/minute")
 async def submit(request: Request, body: SubmitBody):
     query = body.query.strip()
 
