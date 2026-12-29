@@ -8,10 +8,11 @@ dependencies = [
     "uvicorn[standard]>=0.29.0",
     "pydantic>=2.0.0",
     "requests>=2.32.0",
-    "yt-dlp>=2024.5.1",
+    "yt-dlp[default]>=2026.12.12",
     "rapidfuzz>=3.9.0",
     "mutagen>=1.47.0",
     "pillow>=10.4.0",
+    "deno>=2",
 ]
 
 [tool.uv]
