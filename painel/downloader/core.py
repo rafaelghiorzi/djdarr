@@ -139,6 +139,8 @@ def clean_track_artist(
         return right, left
 
     if uploader:
+        # Canais automáticos de música do YouTube se chamam "Artista - Topic"
+        uploader = re.sub(r"\s*-\s*Topic$", "", uploader)
         return (title or "download"), _strip_noise(uploader)
 
     return (title or "download"), ""
@@ -331,6 +333,67 @@ def _get_sc_credentials() -> tuple[Optional[str], str, str]:
 
 # ─── SoundCloud: busca via API pública ──────────────────────────────────────
 
+class DRMProtectedError(RuntimeError):
+    """A faixa só tem streams criptografados (DRM) — não dá para baixar
+    dessa fonte; o chamador deve procurar a mesma música em outra fonte."""
+
+
+def _is_drm_error(err: BaseException) -> bool:
+    return "drm" in str(err).lower()
+
+
+def _sc_track_downloadable(track: dict) -> bool:
+    """True se a faixa do SoundCloud tem pelo menos um stream completo e sem
+    criptografia. Faixas com DRM só oferecem protocolos 'ctr-'/'cbc-…';
+    policy SNIP significa prévia de 30s e BLOCK, indisponível."""
+    if track.get("policy") in ("SNIP", "BLOCK"):
+        return False
+    for t in (track.get("media") or {}).get("transcodings") or []:
+        protocol = ((t.get("format") or {}).get("protocol") or "")
+        if t.get("snipped"):
+            continue
+        if not protocol.startswith(("ctr-", "cbc-")) and "encrypted" not in protocol:
+            return True
+    return False
+
+
+def _sc_resolve(url: str) -> Optional[dict]:
+    """Resolve um link do SoundCloud na API do site: título, artista, capa e
+    se a faixa pode ser baixada (sem DRM)."""
+    client_id, _, _ = _get_sc_credentials()
+    if not client_id:
+        return None
+    try:
+        resp = requests.get(
+            "https://api-v2.soundcloud.com/resolve",
+            params={"url": url, "client_id": client_id},
+            headers={"User-Agent": "Mozilla/5.0", "Referer": "https://soundcloud.com/"},
+            timeout=12,
+        )
+        resp.raise_for_status()
+        data = resp.json()
+    except (requests.RequestException, ValueError) as e:
+        logger.warning(f"[SOUNDCLOUD] Falha ao resolver {url}: {e}")
+        return None
+    if data.get("kind") != "track":
+        return None
+    return {
+        "title": data.get("title") or "",
+        "artist": (data.get("user") or {}).get("username") or "",
+        "thumbnail": _upsize_soundcloud_artwork(
+            data.get("artwork_url") or (data.get("user") or {}).get("avatar_url")
+        ),
+        "downloadable": _sc_track_downloadable(data),
+    }
+
+
+def _query_from_url_slug(url: str) -> str:
+    """Último recurso para montar uma busca a partir de um link:
+    soundcloud.com/artista/nome-da-musica → 'artista nome da musica'."""
+    path = re.sub(r"^https?://[^/]+/", "", url.split("?")[0]).strip("/")
+    return re.sub(r"[-_/]+", " ", path).strip()
+
+
 def _search_soundcloud(query: str) -> Optional[dict]:
     """
     Busca no SoundCloud usando exatamente a mesma API que o site usa.
@@ -409,8 +472,15 @@ def _search_soundcloud(query: str) -> Optional[dict]:
             logger.warning(f"[SOUNDCLOUD] Nenhuma track nos resultados para '{query}' (total itens: {len(all_items)})")
             return None
 
-        # Resultado #1 — mesma posição que aparece no soundcloud.com/search
-        first = tracks[0]
+        # Primeiro resultado que dá para baixar (sem DRM / não é prévia),
+        # na mesma ordem que aparece no soundcloud.com/search
+        playable = [t for t in tracks if _sc_track_downloadable(t)]
+        if not playable:
+            logger.warning(f"[SOUNDCLOUD] Todos os resultados para '{query}' têm DRM ou são prévias.")
+            return None
+        if playable[0] is not tracks[0]:
+            logger.info(f"[SOUNDCLOUD] Pulando {tracks.index(playable[0])} resultado(s) com DRM/prévia.")
+        first = playable[0]
         track_url = first.get("permalink_url", "")
         title = first.get("title", "")
         artist = first.get("user", {}).get("username", "")
@@ -615,6 +685,8 @@ def _download_audio(
 
     except yt_dlp.utils.DownloadError as e:
         logger.error(f"Erro no download: {e}")
+        if _is_drm_error(e):
+            raise DRMProtectedError(f"Falha no download: {e}") from e
         raise RuntimeError(f"Falha no download: {e}") from e
     except Exception as e:
         logger.exception(f"Erro inesperado no download: {e}")
@@ -622,6 +694,64 @@ def _download_audio(
 
 
 # ─── Ponto de entrada público ────────────────────────────────────────────────
+
+def _search_and_download(
+    query: str,
+    common: dict,
+    filename: Optional[str] = None,
+    via_fallback: bool = False,
+) -> dict:
+    """Busca a query no YouTube e no SoundCloud, baixa o melhor resultado e,
+    se ele tiver DRM, tenta o outro candidato. `via_fallback` marca que o
+    pedido original era um link com DRM (aparece como fonte no painel)."""
+    yt_result = _search_youtube(query)
+    sc_result = _search_soundcloud(query)
+
+    best = _pick_best_result(query, yt_result, sc_result)
+    if not best:
+        msg = "Nenhum resultado encontrado no YouTube ou SoundCloud."
+        if via_fallback:
+            msg = "O link original tem DRM e não achei a música em outra fonte."
+        raise RuntimeError(msg)
+
+    others = [r for r in (yt_result, sc_result) if r is not None and r is not best]
+    last_err: Optional[Exception] = None
+    for candidate in [best, *others]:
+        clean_title, clean_artist = clean_track_artist(
+            candidate["title"], uploader=candidate.get("uploader")
+        )
+        display_name = filename or build_display_name(clean_title, clean_artist)
+        try:
+            path, thumb_path = _download_audio(
+                url=candidate["url"],
+                filename=display_name,
+                tag_title=clean_title,
+                tag_artist=clean_artist,
+                thumbnail_url=candidate.get("thumbnail"),
+                **common,
+            )
+        except DRMProtectedError as e:
+            logger.warning(f"[{candidate['source'].upper()}] Resultado com DRM, tentando o próximo.")
+            last_err = e
+            continue
+
+        source = candidate["source"]
+        if via_fallback:
+            source = f"{source} (link original com DRM)"
+        return {
+            "success": True,
+            "path": str(path),
+            "source": source,
+            "matched_title": display_name,
+            "title": clean_title,
+            "artist": clean_artist,
+            "thumbnail_path": thumb_path,
+            "score": round(_similarity(query, candidate["title"]), 1),
+            "error": None,
+        }
+
+    raise RuntimeError(f"Todos os resultados têm DRM. {last_err}")
+
 
 def download_track(
     query: str,
@@ -664,11 +794,33 @@ def download_track(
             "thumbnail_path": None, "score": None, "error": error,
         }
 
+    common = dict(
+        dest_folder=dest_folder,
+        audio_format=audio_format,
+        audio_quality=audio_quality,
+        progress_hook=progress_hook,
+        thumb_dest=thumb_dest,
+    )
+
     try:
         # ── Caso 1: Link direto ──────────────────────────────────────────
         if _is_url(query):
             logger.info("Entrada detectada como URL direta.")
+            is_sc = "soundcloud.com" in query.lower()
+            sc_info = _sc_resolve(query) if is_sc else None
+
+            if sc_info and not sc_info["downloadable"]:
+                # Faixa do SoundCloud só com streams criptografados: não tentamos
+                # contornar o DRM — procuramos a mesma música em outra fonte.
+                alt_query = f"{sc_info['artist']} - {sc_info['title']}".strip(" -")
+                logger.info(f"[SOUNDCLOUD] Faixa com DRM; buscando alternativa: '{alt_query}'")
+                return _search_and_download(alt_query, common, via_fallback=True)
+
             meta = _extract_info_meta(query)
+            if sc_info:
+                meta.setdefault("title", sc_info["title"])
+                meta.setdefault("uploader", sc_info["artist"])
+                meta.setdefault("thumbnail", sc_info["thumbnail"])
             clean_title, clean_artist = clean_track_artist(
                 meta.get("title", ""),
                 uploader=meta.get("uploader"),
@@ -676,18 +828,23 @@ def download_track(
                 artist=meta.get("artist"),
             )
             display_name = filename or build_display_name(clean_title, clean_artist)
-            path, thumb_path = _download_audio(
-                url=query,
-                dest_folder=dest_folder,
-                filename=display_name,
-                audio_format=audio_format,
-                audio_quality=audio_quality,
-                progress_hook=progress_hook,
-                tag_title=clean_title,
-                tag_artist=clean_artist,
-                thumbnail_url=meta.get("thumbnail"),
-                thumb_dest=thumb_dest,
-            )
+            try:
+                path, thumb_path = _download_audio(
+                    url=query,
+                    filename=display_name,
+                    tag_title=clean_title,
+                    tag_artist=clean_artist,
+                    thumbnail_url=meta.get("thumbnail"),
+                    **common,
+                )
+            except DRMProtectedError:
+                alt_query = (
+                    f"{clean_artist} - {clean_title}".strip(" -")
+                    if clean_title else _query_from_url_slug(query)
+                )
+                logger.info(f"Link com DRM; buscando alternativa: '{alt_query}'")
+                return _search_and_download(alt_query, common, via_fallback=True)
+
             return {
                 "success": True,
                 "path": str(path),
@@ -702,42 +859,7 @@ def download_track(
 
         # ── Caso 2: Busca por texto ──────────────────────────────────────
         logger.info("Entrada detectada como texto de busca.")
-
-        yt_result = _search_youtube(query)
-        sc_result = _search_soundcloud(query)
-
-        best = _pick_best_result(query, yt_result, sc_result)
-        if not best:
-            return _fail("Nenhum resultado encontrado no YouTube ou SoundCloud.")
-
-        score = _similarity(query, best["title"])
-        clean_title, clean_artist = clean_track_artist(best["title"], uploader=best.get("uploader"))
-        display_name = filename or build_display_name(clean_title, clean_artist)
-
-        path, thumb_path = _download_audio(
-            url=best["url"],
-            dest_folder=dest_folder,
-            filename=display_name,
-            audio_format=audio_format,
-            audio_quality=audio_quality,
-            progress_hook=progress_hook,
-            tag_title=clean_title,
-            tag_artist=clean_artist,
-            thumbnail_url=best.get("thumbnail"),
-            thumb_dest=thumb_dest,
-        )
-
-        return {
-            "success": True,
-            "path": str(path),
-            "source": best["source"],
-            "matched_title": display_name,
-            "title": clean_title,
-            "artist": clean_artist,
-            "thumbnail_path": thumb_path,
-            "score": round(score, 1),
-            "error": None,
-        }
+        return _search_and_download(query, common, filename=filename)
 
     except RuntimeError as e:
         logger.error(f"Erro controlado no download_track: {e}")
